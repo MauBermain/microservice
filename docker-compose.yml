@@ -1,0 +1,109 @@
+services:
+    mongo1:
+        image: mongo:6
+        container_name: mongo1
+        command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+        ports:
+            - "27017:27017"
+        volumes:
+            - mongo1-data:/data/db
+
+    mongo2:
+        image: mongo:6
+        container_name: mongo2
+        command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+        ports:
+            - "27018:27017"
+        volumes:
+            - mongo2-data:/data/db
+
+    mongo3:
+        image: mongo:6
+        container_name: mongo3
+        command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+        ports:
+            - "27019:27017"
+        volumes:
+            - mongo3-data:/data/db
+
+    mongo-init:
+        image: mongo:6
+        container_name: mongo-init
+        depends_on:
+            - mongo1
+            - mongo2
+            - mongo3
+        volumes:
+            - ./mongo-init.js:/mongo-init.js
+        restart: "no"
+        entrypoint: >
+            bash -c "sleep 10 && mongosh mongodb://mongo1:27017 /mongo-init.js"
+
+    user_service:
+        build: ./user_service
+        container_name: user_service
+        ports:
+            - "8000:8000"
+        environment:
+            MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+
+    book_service:
+        build: ./book_service
+        container_name: book_service
+        ports:
+            - "8001:8000"
+        environment:
+            MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+            RABBITMQ_HOST: rabbitmq
+            RABBITMQ_USER: microservice
+            RABBITMQ_PASS: microservice123
+            RABBITMQ_QUEUE: book_events
+        depends_on:
+            - rabbitmq
+
+    loan_service:
+        build: ./loan_service
+        container_name: loan_service
+        ports:
+            - "8002:8000"
+        environment:
+            MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+            BOOK_SERVICE_URL: "http://book_service:8000"
+            USER_SERVICE_URL: "http://user_service:8000"
+            RABBITMQ_HOST: rabbitmq
+            RABBITMQ_USER: microservice
+            RABBITMQ_PASS: microservice123
+            RABBITMQ_QUEUE: book_events
+        depends_on:
+            - rabbitmq
+            - book_service
+            - user_service
+            - mongo1
+            - mongo2
+            - mongo3
+
+    rabbitmq:
+        image: rabbitmq:3-management
+        container_name: rabbitmq
+        environment:
+            RABBITMQ_DEFAULT_USER: microservice
+            RABBITMQ_DEFAULT_PASS: microservice123
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+
+    consumer:
+        build: ./book_service
+        container_name: book_consumer
+        command: python consumer.py
+        environment:
+            RABBITMQ_HOST: rabbitmq
+            RABBITMQ_USER: microservice
+            RABBITMQ_PASS: microservice123
+        depends_on:
+            - rabbitmq
+
+volumes:
+    mongo1-data:
+    mongo2-data:
+    mongo3-data:

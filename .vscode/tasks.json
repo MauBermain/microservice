@@ -1,0 +1,181 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Rebuild loan_service",
+			"type": "shell",
+			"command": "docker compose up -d --build loan_service",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Inspect loan_service logs",
+			"type": "shell",
+			"command": "docker compose logs --tail=50 loan_service",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect container code",
+			"type": "shell",
+			"command": "docker exec loan_service sh -lc 'grep -n \"RabbitMQ_HISTORY\\|history\\|append_rabbitmq_history\" /app/main.py'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect container file contents",
+			"type": "shell",
+			"command": "docker exec loan_service sh -lc 'sed -n \"1,120p\" /app/main.py'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Rebuild loan_service after history fix",
+			"type": "shell",
+			"command": "docker compose up -d --build loan_service",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Inspect RabbitMQ overview payload",
+			"type": "shell",
+			"command": "docker exec rabbitmq curl -s -u microservice:microservice123 http://localhost:15672/api/overview | python -m json.tool | sed -n '1,240p'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview payload in container shell",
+			"type": "shell",
+			"command": "docker exec rabbitmq sh -lc 'curl -s -u microservice:microservice123 http://localhost:15672/api/overview | python -m json.tool | head -n 240'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect rabbitmq container tools",
+			"type": "shell",
+			"command": "docker exec rabbitmq sh -lc 'which python3 || true; which curl || true; which wget || true; ls /usr/bin | grep -E \"curl|wget|python\" | head'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview with python3",
+			"type": "shell",
+			"command": "docker exec rabbitmq sh -lc 'python3 - <<\"PY\"\nimport json\nimport urllib.request\nfrom base64 import b64encode\nurl = \"http://localhost:15672/api/overview\"\nreq = urllib.request.Request(url)\ncreds = b64encode(b\"microservice:microservice123\").decode()\nreq.add_header(\"Authorization\", f\"Basic {creds}\")\nwith urllib.request.urlopen(req, timeout=5) as r:\n    data = json.load(r)\nprint(json.dumps(data, indent=2)[:12000])\nPY'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview JSON",
+			"type": "shell",
+			"command": "docker exec rabbitmq sh -lc 'python3 -c \"import json, urllib.request, base64; url=\\\"http://localhost:15672/api/overview\\\"; req=urllib.request.Request(url); creds=base64.b64encode(b\\\"microservice:microservice123\\\").decode(); req.add_header(\\\"Authorization\\\", f\\\"Basic {creds}\\\"); data=json.load(urllib.request.urlopen(req, timeout=5)); print(json.dumps(data, indent=2)[:12000])\"'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test python3 in rabbitmq container",
+			"type": "shell",
+			"command": "docker exec rabbitmq sh -lc 'python3 -c \"print(123)\"'",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test loan_service python in container",
+			"type": "shell",
+			"command": "docker exec loan_service python3 -c \"print(1)\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview fields",
+			"type": "shell",
+			"command": "docker exec rabbitmq python3 -c \"import json, urllib.request, base64; url='http://localhost:15672/api/overview'; req=urllib.request.Request(url); req.add_header('Authorization', 'Basic ' + base64.b64encode(b'microservice:microservice123').decode()); data=json.load(urllib.request.urlopen(req, timeout=5)); print(json.dumps(data, indent=2)[:12000])\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect overview payload via heredoc",
+			"type": "shell",
+			"command": "docker exec rabbitmq python3 - <<'PY'\nimport json\nimport urllib.request\nimport base64\nurl = 'http://localhost:15672/api/overview'\nreq = urllib.request.Request(url)\ncreds = base64.b64encode(b'microservice:microservice123').decode()\nreq.add_header('Authorization', 'Basic ' + creds)\nwith urllib.request.urlopen(req, timeout=5) as r:\n    data = json.load(r)\nprint(json.dumps(data, indent=2)[:20000])\nPY",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test python3 double quoted",
+			"type": "shell",
+			"command": "docker exec rabbitmq python3 -c \"print(1)\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview payload",
+			"type": "shell",
+			"command": "docker exec rabbitmq python3 -c \"import json, urllib.request, base64; url='http://localhost:15672/api/overview'; req=urllib.request.Request(url); req.add_header('Authorization', 'Basic ' + base64.b64encode(b'microservice:microservice123').decode()); data=json.load(urllib.request.urlopen(req, timeout=5)); print(json.dumps(data, indent=2)[:12000])\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Probe auth header formatting",
+			"type": "shell",
+			"command": "docker exec rabbitmq python3 -c \"import base64; print('Basic {}'.format(base64.b64encode(b'microservice:microservice123').decode()))\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test python3 via cmd",
+			"type": "shell",
+			"command": "cmd /c docker exec rabbitmq python3 -c \"print(1)\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Inspect RabbitMQ overview payload via cmd",
+			"type": "shell",
+			"command": "cmd /c docker exec rabbitmq python3 -c \"import json, urllib.request, base64; url='http://localhost:15672/api/overview'; req=urllib.request.Request(url); req.add_header('Authorization', 'Basic ' + base64.b64encode(b'microservice:microservice123').decode()); data=json.load(urllib.request.urlopen(req, timeout=5)); print(json.dumps(data, indent=2)[:20000])\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test requests in loan_service",
+			"type": "shell",
+			"command": "docker exec loan_service python3 -c \"import requests; print(requests.get('http://rabbitmq:15672/api/overview', auth=('microservice','microservice123')).status_code)\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Test requests in loan_service with double quotes",
+			"type": "shell",
+			"command": "docker exec loan_service python3 -c \"import requests; print(requests.get(\\\"http://rabbitmq:15672/api/overview\\\", auth=(\\\"microservice\\\",\\\"microservice123\\\")).status_code)\"",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Rebuild loan_service after auto-refresh and rate changes",
+			"type": "shell",
+			"command": "docker compose up -d --build loan_service",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
